@@ -1,0 +1,8 @@
+{
+  "name": "tasksouq-mvp",
+  "version": "1.0.0",
+  "description": "Local services marketplace with manual off-app payment confirmation",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

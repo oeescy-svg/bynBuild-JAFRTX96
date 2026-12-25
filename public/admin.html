@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>إدارة TaskSouq</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><div class="brand">Task<span>Souq</span> <small> / الإدارة</small></div><a href="/">العودة للمتجر</a></header>
+<main><section><p class="eyebrow">مساحة المشرف</p><h1>إدارة الطلبات</h1><p class="muted">أدخل مفتاح الإدارة الذي ضبطته على الخادم. لا تشارك هذا المفتاح مع العملاء.</p>
+<div class="field"><label>مفتاح الإدارة</label><input id="key" type="password" placeholder="ADMIN_KEY"></div><button id="load">عرض الطلبات</button>
+<div id="summary" class="steps"></div><div id="orders" style="margin-top:22px"></div></section>
+<section class="notice"><strong>تنبيه:</strong> اضغط «تأكيد الدفع» فقط بعد التحقق بنفسك من وصول المبلغ فعلياً أو استلامه نقداً.</section></main>
+<script>
+const $=s=>document.querySelector(s);let all=[];
+async function call(url,method='GET'){const r=await fetch(url,{method,headers:{'x-admin-key':$('#key').value}});const d=await r.json();if(!r.ok)throw Error(d.error||'تعذر تنفيذ العملية');return d}
+function money(n){return Number(n||0).toLocaleString('en')+' د.ع'}
+function status(s){return ({awaiting_payment:'بانتظار تأكيد الدفع',paid_confirmed:'مدفوع ومؤكد',payment_rejected:'مرفوض'})[s]||s}
+async function refresh(){try{all=await call('/api/admin/orders');const paid=all.filter(x=>x.status==='paid_confirmed');$('#summary').innerHTML=`<article><b>${all.length}</b><p>كل الطلبات</p></article><article><b>${paid.length}</b><p>طلبات مؤكدة</p></article><article><b>${money(paid.reduce((a,x)=>a+x.amount,0))}</b><p>قيمة الطلبات المؤكدة</p></article>`;$('#orders').innerHTML=all.length?all.slice().reverse().map(o=>`<article class="service" style="margin-bottom:12px"><h3>${o.serviceTitle}</h3><p>العميل: ${esc(o.userName)} · المبلغ: <b>${money(o.amount)}</b></p><p>الدفع: ${esc(o.paymentMethod)} · مرجع: ${esc(o.paymentReference||'—')}</p><p>التفاصيل: ${esc(o.notes||'—')}</p><p>الحالة: ${status(o.status)}</p>${o.status==='awaiting_payment'?`<button onclick="change('${o.id}','confirm')">تأكيد الدفع</button> <button class="outline" onclick="change('${o.id}','reject')">رفض التأكيد</button>`:''}</article>`).join(''):'<p>لا توجد طلبات بعد.</p>'}catch(e){alert(e.message)}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function change(id,action){if(!confirm(action==='confirm'?'هل تحققت من استلام المبلغ فعلياً؟':'هل تريد رفض تأكيد الدفع؟'))return;try{await call(`/api/admin/orders/${id}/${action}`,'POST');await refresh()}catch(e){alert(e.message)}}
+$('#load').onclick=refresh;
+</script></body></html>
